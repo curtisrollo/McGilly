@@ -1,3 +1,6 @@
 .env
 edh-sim/.claude/
 edh-sim/retrain-run.log
+tools/studio/.worktrees/
+tools/studio/reports/*
+!tools/studio/reports/.gitkeep

@@ -21,6 +21,8 @@ fi
 MAX_LOOPS="${MAX_LOOPS:-2}"
 BASE_BRANCH="${BASE_BRANCH:-master}"
 CLAUDE_FLAGS="${CLAUDE_FLAGS:---permission-mode acceptEdits}"
+# CLAUDE.md asks Claude to run its own audit; this script already does that part.
+NO_NESTED_AUDIT="Skip the CLAUDE.md audit loop; this script runs the agy audit externally."
 AUDIT_PROMPT="Audit this diff for logic bugs, broken dependencies, and performance issues. If clean and ready to run, start with PASS: followed by a 2-sentence plain-English summary. If there are blockers, start with FAIL: followed by exact fixes."
 
 for bin in claude agy git; do
@@ -61,17 +63,17 @@ mkdir -p reports
 
 echo "==> Claude: implementing task"
 # shellcheck disable=SC2086
-claude -p "$TASK" $CLAUDE_FLAGS </dev/null
+claude -p "$TASK" --append-system-prompt "$NO_NESTED_AUDIT" $CLAUDE_FLAGS </dev/null
 
-# Diff vs base, including untracked files (intent-to-add) but excluding the report itself.
+# Diff vs base, including untracked files (intent-to-add) but excluding audit reports.
 capture_diff() {
   git add -N . >/dev/null 2>&1 || true
-  git diff "$BASE_BRANCH" -- . ":(exclude)$REPORT"
+  git diff "$BASE_BRANCH" -- . ":(exclude)reports/"
 }
 
 # First non-blank line, leading whitespace and markdown emphasis stripped.
 status_of() {
-  printf '%s\n' "$1" | sed -E '/^[[:space:]]*$/d' | head -n1 | sed -E 's/^[[:space:]*_#>`]+//'
+  awk 'NF { sub(/^[[:space:]*_#>`]+/, ""); print; exit }' <<< "$1"
 }
 
 STATUS="FAIL"
@@ -126,7 +128,7 @@ $AUDIT"
     # shellcheck disable=SC2086
     claude -p "An independent audit of your changes for the task \"$TASK\" found blockers. Fix them exactly as described:
 
-$AUDIT" $CLAUDE_FLAGS </dev/null
+$AUDIT" --append-system-prompt "$NO_NESTED_AUDIT" $CLAUDE_FLAGS </dev/null
   fi
 done
 
