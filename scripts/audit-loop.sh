@@ -8,7 +8,7 @@
 #   CLAUDE_FLAGS  extra flags for claude -p (default: --permission-mode acceptEdits,
 #                 so headless runs can actually write files)
 #   MAX_LOOPS     audit rounds (default: 2)
-#   BASE_BRANCH   branch to fork from and diff against (default: main)
+#   BASE_BRANCH   branch to fork from and diff against (default: master)
 
 set -euo pipefail
 
@@ -19,7 +19,7 @@ if [[ -z "$TASK" ]]; then
 fi
 
 MAX_LOOPS="${MAX_LOOPS:-2}"
-BASE_BRANCH="${BASE_BRANCH:-main}"
+BASE_BRANCH="${BASE_BRANCH:-master}"
 CLAUDE_FLAGS="${CLAUDE_FLAGS:---permission-mode acceptEdits}"
 AUDIT_PROMPT="Audit this diff for logic bugs, broken dependencies, and performance issues. If clean and ready to run, start with PASS: followed by a 2-sentence plain-English summary. If there are blockers, start with FAIL: followed by exact fixes."
 
